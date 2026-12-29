@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-26T09:10:48.424Z",
-  "pluginVersion": "1.13.8",
-  "chrome": "Chrome/158.0.8127.89",
+  "generatedAt": "2026-12-28T13:07:38.029Z",
+  "pluginVersion": "1.13.9",
+  "chrome": "Chrome/159.0.8154.113",
   "width": 620,
   "scale": 1,
   "images": [
@@ -14,13 +14,13 @@
         "--adv",
         "0"
       ],
-      "htmlSha256": "e9c4f784d4f527ffc108ec9863b809999d14c181388894dfccef88d1f7d0b38b",
+      "htmlSha256": "47211f85eba1f8e15b48963f328f873be38da95bc39e27c7c275b3150586287f",
       "cssWidth": 620,
       "cssHeight": 888,
       "width": 620,
       "height": 888,
-      "bytes": 47521,
-      "sha256": "458230e27b683f795873bb9d70c700d4313dd8cc42dbbb43f869e6fb7929d5ed"
+      "bytes": 47509,
+      "sha256": "ad6c64e5104dffc30c6bb566ce65bf1de2c106fd710d599b04e54d684a7022e9"
     },
     {
       "file": "assets/screenshot-settings-dark.png",
@@ -31,13 +31,13 @@
         "--adv",
         "0"
       ],
-      "htmlSha256": "c54bfd0bfcadbeddc318f031d60eea2075a8c5c5303340088139e89458349ff7",
+      "htmlSha256": "1c5ea3abff2b1dbf76f721670d446507291b5e31816751091e447b5de2a9c96e",
       "cssWidth": 620,
       "cssHeight": 888,
       "width": 620,
       "height": 888,
-      "bytes": 47840,
-      "sha256": "32571e4abbe35f0c5b28dafd5b5991400e161dc52b6ed234e6531e8f88a906f9"
+      "bytes": 47817,
+      "sha256": "46d5867cb230c8b658e72448131f550a9d2d76cd004f66eed8f84e10fc79a049"
     },
     {
       "file": "assets/screenshot-settings-custom.png",
@@ -50,13 +50,13 @@
         "--out",
         "customadv"
       ],
-      "htmlSha256": "acc70cd51ea6b81d09cfe50bf6e2e7b72467dbad89bd4127075dad3d078caae7",
+      "htmlSha256": "5b0accce274ec21aacace58883c85f091c29f76e7e76e9711236ee8438993e90",
       "cssWidth": 620,
       "cssHeight": 1771,
       "width": 620,
       "height": 1771,
-      "bytes": 118749,
-      "sha256": "cd0b41a9b90e1dcb53501d404841b6f11c292e9ca3d65d345eb4854a190bda30"
+      "bytes": 118733,
+      "sha256": "275b91bd6c786bc54f73626c46f096c91de7c82877ede0ce6497c37d1dc4ddc3"
     },
     {
       "file": "assets/screenshot-settings-hc.png",
@@ -69,13 +69,13 @@
         "--out",
         "hcadv"
       ],
-      "htmlSha256": "2cb6219026becd041c63a73b00d8affd125f57e253957963446bae22db6d8bee",
+      "htmlSha256": "fb290441bd7b47d7de872407cf54c118ce3190a9ce9a7b24c7fbbabf85ce310b",
       "cssWidth": 620,
       "cssHeight": 1463,
       "width": 620,
       "height": 1463,
-      "bytes": 94814,
-      "sha256": "46373bec3d014c3dddd65bb289a3be1d64016707738957f32aec56ad764014ba"
+      "bytes": 94803,
+      "sha256": "0472b4d7bcb0b3e1b03d82e166173704e32b03aa1782f90c745e575b1b5501be"
     }
   ]
 }

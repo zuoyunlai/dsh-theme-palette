@@ -27,15 +27,16 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
 
-    const PLUGIN_VERSION = '1.13.8'
+    const PLUGIN_VERSION = '1.13.9'
     const STORE_KEY = 'dsh-theme-palette.v1'
     const OVERRIDE_SOURCE = 'dsh-theme-palette'
 
     /* ================= 官方基础色阶（取自 app.asar 内置样式表） ================= */
     const BASE = {
       bluish: {
-        '00': '#ffffff', '50': '#f9fafb', '60': '#f5f6f7', '75': '#f1f3f5',
-        '100': '#ebeef2', '150': '#e9ecf2', '200': '#e1e5ee', '300': '#cfd3d6',
+        '00': '#ffffff', '50': '#f9fafb', '55': '#f5f7fa', '60': '#f5f6f7', '75': '#f1f3f5',
+        '90': '#edf0f4', '100': '#ebeef2', '150': '#e9ecf2', '200': '#e1e5ee',
+        '300': '#cfd3d6', '310': '#cad2db',
         '400': '#adb2b8', '500': '#979da6', '600': '#81858c', '700': '#61666b',
         '750': '#43454a', '800': '#353638', '850': '#2c2c2e', '875': '#232324',
         '900': '#1b1b1c', '950': '#151517', '1000': '#0f1115',
@@ -76,6 +77,8 @@ window.__ModuleLoader__.load({
       red: { '50': '#fef2f2', '100': '#fee2e2', '400': '#f25a5a', '500': '#ef4444', '600': '#ec1313', '900': '#570c0c' },
       green: { '100': '#e6faed', '400': '#4ed17e', '500': '#22c55e', '900': '#233c2c' },
       amber: { '100': '#fef5e7', '400': '#f7ad31', '500': '#f59e0b', '600': '#dd8629', '900': '#27241f' },
+      // 0.4.0 新增：图表工具 / 状态完成（state-done / hovercard-state-done）走 violet 族。
+      violet: { '400': '#a78bfa', '600': '#7c3aed' },
     }
     /* 宿主在同一条色阶上另给了四个**带 alpha 的底色档**（diff 行底），单列在这里：
      * 它们不是独立色相，而是 base + alpha，调和时只能先调 base 再补 alpha，
@@ -114,9 +117,9 @@ window.__ModuleLoader__.load({
      * 而且三套配色在 850/800 两层上互相只差 ΔE 1.0–1.6（低于 JND 2，等于分不出）。
      */
     const ROLE = {
-      '00': ['light', 1.0], '50': ['paper', 1.0], '60': ['light', 0.95], '75': ['light', 0.9],
-      '100': ['light', 0.8], '150': ['light', 0.72], '200': ['light', 0.62],
-      '300': ['mid', 0.85], '400': ['mid', 0.68], '500': ['mid', 0.55], '600': ['mid', 0.45],
+      '00': ['light', 1.0], '50': ['paper', 1.0], '55': ['light', 0.97], '60': ['light', 0.95], '75': ['light', 0.9],
+      '90': ['light', 0.85], '100': ['light', 0.8], '150': ['light', 0.72], '200': ['light', 0.62],
+      '300': ['mid', 0.85], '310': ['mid', 0.8], '400': ['mid', 0.68], '500': ['mid', 0.55], '600': ['mid', 0.45],
       '700': ['text', 1.0], '750': ['text', 0.9],
       '800': ['dark', 1.0], '850': ['dark', 1.0], '875': ['dark', 0.95],
       '900': ['dark', 0.9], '950': ['dark', 1.0], '1000': ['text', 1.0],
@@ -1485,6 +1488,20 @@ window.__ModuleLoader__.load({
         // 宿主同样没有定义、但构建 CSS 在用的第四层面（帮助按钮 hover）：给一档与
         // --dsw-alias-button-floating-hover 同档的面，正好是「比 layer-3 再抬一层」的语义
         '--dsw-alias-bg-layer-4': { light: r.bluish['75'], dark: r.bluish['800'] },
+        /* ---- 0.4.0-rc.1 宿主新增 / 仍在引用但宿主未定义的 token（2026-12-28）----
+         * 0.4.0 的组件 CSS 里出现了一批新 token，多数走 alias → 色阶链自然跟随；
+         * 下面几个要么宿主本身没定义（var() 无兜底，整条声明失效），要么是写死的字面量，
+         * 在自定义配色下会保持默认色。这里统一按色阶与宿主密度补上，黑白配色不产出（保持宿主原貌）。 */
+        '--dsw-alias-label-quaternary': { light: r.bluish['400'], dark: r.bluish['500'] },
+        '--dsw-alias-separator-primary': { light: r.bluish['600'], dark: r.bluish['400'] },
+        '--dsw-alias-fill-tsp-secondary': { light: r.bluish['100'], dark: r.bluish['800'] },
+        '--dsw-alias-bg-l1': { light: r.bluish['00'], dark: r.bluish['875'] },
+        '--dsw-alias-bg-elevated': { light: r.bluish['00'], dark: r.bluish['800'] },
+        // 0.4.0 宿主在浅色 body 里定义了 settings-card-* 的 alias，但深色 body 漏了定义；
+        // 这里补上两侧（浅 = layer-2 / border-l4，深按同样层位取 850 面与同档边框）。
+        '--dsw-alias-settings-card-fill': { light: r.bluish['00'], dark: r.bluish['850'] },
+        '--dsw-alias-settings-card-stroke': { light: border('light', 0.16, 4.0), dark: border('dark', 0.20, 4.1) },
+        '--dsw-specific-file-upload-track': { light: withAlpha(r.bluish['1000'], 0.08), dark: withAlpha(r.bluish['1000'], 0.08) },
       }
     }
 
@@ -1636,7 +1653,12 @@ window.__ModuleLoader__.load({
     // 「900」曾在 1.9.x 漏掉（审计 2026-10-29 P1-7）：BASE.bluish 有 '900'，色阶也会构建它，
     // 但它不在这个顺序表里 → 既不参与递减比较也不被钳制；实测 875→900 的 ΔL 只有 0.00549
     // （低于自己声明的 0.006），而上面的注释还宣称"整条色阶单调"。
-    const RAMP_ORDER = ['00', '50', '60', '75', '100', '150', '200', '300', '400', '500', '600', '700', '750', '800', '850', '875', '900', '950', '1000']
+    const RAMP_ORDER = ['00', '50', '55', '60', '75', '90', '100', '150', '200', '300', '310', '400', '500', '600', '700', '750', '800', '850', '875', '900', '950', '1000']
+    // 0.4.0 宿主新增的 bluish 中间档（插图 alias 用到）。它们不参与 enforceRampOrder 的
+    // 原有 19 档递减约束 —— 否则会在 50/60、75/100、300/400 之间多出钳制点，把经求解器
+    // 定标的既有档位（如 150/60）压动，连带改变 1080 组扫描里的对比度读数。
+    // 取值在归一化之后按相邻两档逐模式插值（见 buildTokensRaw 末尾），只继承不干扰。
+    const SUPPLEMENTAL_BLUISH = ['55', '90', '310']
 
     /**
      * 宿主里所有「只是 `var(--dsw-static-neutral-bluish-NN)` 引用」的别名 → 色阶档位。
@@ -1715,7 +1737,7 @@ window.__ModuleLoader__.load({
      */
     function enforceRampOrder(pairs) {
       const key = (step) => '--dsw-static-neutral-bluish-' + step
-      const present = RAMP_ORDER.filter((s) => pairs[key(s)])
+      const present = RAMP_ORDER.filter((s) => pairs[key(s)] && !SUPPLEMENTAL_BLUISH.includes(s))
       if (present.length < 8) return
       const clampTo = (step, side, Lmax, C, h) => {
         const [L] = toOklch(pairs[key(step)][side])
@@ -1827,6 +1849,33 @@ window.__ModuleLoader__.load({
         pairs['--dsh-tp-segment-active-bg'] = {
           light: segFrom(sideFill && sideFill.light, -0.032) || ramps.bluish['100'],
           dark: segFrom(sideFill && sideFill.dark, 0.024) || ramps.bluish['800'],
+        }
+        /* 0.4.0 侧栏玻璃 / 淡色层：宿主只在 html[data-platform=darwin] body 上给出
+         * 冷白/蓝紫字面量，非 macOS 甚至没有定义。按配色色相 + 同档 alpha 补齐，让玻璃层也跟配色。 */
+        pairs['--dsw-specific-sidebar-glass-fill'] = {
+          light: withAlpha(ramps.bluish['00'], 0.55), dark: withAlpha(ramps.bluish['00'], 0.15),
+        }
+        pairs['--dsw-specific-sidebar-glass-hover'] = {
+          light: withAlpha(ramps.bluish['00'], 0.30), dark: withAlpha(ramps.bluish['00'], 0.20),
+        }
+        pairs['--dsw-specific-sidebar-glass-collapsed-fill'] = {
+          light: 'transparent', dark: withAlpha(ramps.bluish['00'], 0.15),
+        }
+        pairs['--dsw-specific-sidebar-tint'] = {
+          light: withAlpha(mixHex(ramps.deepseek['400'], sideFill && sideFill.light ? sideFill.light : ramps.bluish['50'], 0.03), 0.40),
+          dark: withAlpha(sideFill && sideFill.dark ? sideFill.dark : ramps.bluish['900'], 0.50),
+        }
+        pairs['--dsw-specific-sidebar-wash-top'] = {
+          light: withAlpha(ramps.deepseek['400'], 0.10), dark: withAlpha(ramps.deepseek['400'], 0.08),
+        }
+        pairs['--dsw-specific-sidebar-wash-bottom'] = {
+          light: withAlpha(ramps.deepseek['500'], 0.09), dark: withAlpha(ramps.deepseek['500'], 0.07),
+        }
+        pairs['--dsw-specific-sidebar-wash-top-clear'] = {
+          light: withAlpha(ramps.deepseek['400'], 0), dark: withAlpha(ramps.deepseek['400'], 0),
+        }
+        pairs['--dsw-specific-sidebar-wash-bottom-clear'] = {
+          light: withAlpha(ramps.deepseek['500'], 0), dark: withAlpha(ramps.deepseek['500'], 0),
         }
       }
       // 右栏底色：**给具体色值，不给 var() 引用**（1.9.10）。面板里要把 --dsw-alias-bg-base
@@ -2093,7 +2142,25 @@ window.__ModuleLoader__.load({
       }
       // 色阶排序归一化（审计 3.2）：放在最后 —— 前面的求解与参考墨色对齐都可能把某一档
       // 推出反序，收尾统一压一次，保证「序号越大越深」在整条色阶上成立。
-      if (params.tinted) enforceRampOrder(pairs)
+      if (params.tinted) {
+        enforceRampOrder(pairs)
+        // 0.4.0 补充档：在既有 19 档归一化之后，按相邻档逐模式插值（OKLCH），
+        // 不动既有档位；黑白档不重建色阶，保持宿主原值、不产出这些档。
+        const keyOf = (s) => '--dsw-static-neutral-bluish-' + s
+        const lerpStep = (from, to, t, side) => {
+          const a = pairs[keyOf(from)], b = pairs[keyOf(to)]
+          if (!a || !b) return null
+          const [La, Ca, ha] = toOklch(a[side])
+          const [Lb, Cb, hb] = toOklch(b[side])
+          const dh = ((hb - ha + 540) % 360) - 180
+          return fromOklch(La + (Lb - La) * t, Ca + (Cb - Ca) * t, ha + dh * t)
+        }
+        for (const [step, from, to, t] of [['55', '50', '60', 0.55], ['90', '75', '100', 0.62], ['310', '300', '400', 0.10]]) {
+          const light = lerpStep(from, to, t, 'light')
+          const dark = lerpStep(from, to, t, 'dark')
+          if (light && dark) pairs[keyOf(step)] = { light, dark }
+        }
+      }
       // JSON 树语法色（2026-11-22 审计 P1）：宿主这七个角色是固定字面量
       // （浅色 #881391 / #c41a16 / #1c00cf …），不跟随配色，工具输出里的语法高亮始终是
       // 宿主原色。这里只做两件事，且都不改角色的语义：
@@ -2192,23 +2259,25 @@ return pairs
     // （宿主面板是整高透明覆盖层：染列看不见、染面板盖住主栏 —— 见 docs/DESIGN.md），
     // 表里只剩 Markdown，名字跟着改回它实际的内容。
     const MARKDOWN_CSS = [
-      // Markdown 标题/加粗：容器类是 CSS Modules 的 `_markdown_<hash>_<n>`，
-      // 用「类名里含 _markdown_」做钩子（局部名稳定，比整串哈希耐版本）。
+      // Markdown 标题/加粗：容器类是 CSS Modules 的局部名 markdown。
+      // 0.2.x 的构建是 `_markdown_<hash>_<n>`；0.4.0 起类名规范改为 `<hash>_markdown`
+      // （实测 0.4.0-rc.1 为 `GRA1Wq_markdown`）。用「类名里含 _markdown」同时命中新旧两种
+      // 写法（局部名稳定，比整串哈希耐版本），0.4.0 之前的宿主也不会失效。
       // 三级层次：h1/h2 最重、h3/h4 次之、h5/h6 最轻（不是六级六色）。
-      '[class*="_markdown_"] :where(h1,h2){color:var(--dshtp-md-h1,inherit)}',
-      '[class*="_markdown_"] :where(h3,h4){color:var(--dshtp-md-h2,inherit)}',
-      '[class*="_markdown_"] :where(h5,h6){color:var(--dshtp-md-h3,inherit)}',
-      '[class*="_markdown_"] strong{color:var(--dshtp-md-strong,inherit)}',
+      '[class*="_markdown"] :where(h1,h2){color:var(--dshtp-md-h1,inherit)}',
+      '[class*="_markdown"] :where(h3,h4){color:var(--dshtp-md-h2,inherit)}',
+      '[class*="_markdown"] :where(h5,h6){color:var(--dshtp-md-h3,inherit)}',
+      '[class*="_markdown"] strong{color:var(--dshtp-md-strong,inherit)}',
       // 引用 / 表格 / 分割线 / 列表：只动"结构性"颜色，不碰正文
-      '[class*="_markdown_"] blockquote{background:var(--dshtp-md-quote-fill,transparent);border-left:3px solid var(--dshtp-md-quote-border,currentColor)}',
-      '[class*="_markdown_"] table th{background:var(--dshtp-md-table-head,transparent)}',
-      '[class*="_markdown_"] :where(table th,table td){border-color:var(--dsw-alias-border-l2)}',
-      '[class*="_markdown_"] hr{border:0;border-top:.5px solid var(--dsw-alias-border-l3)}',
-      '[class*="_markdown_"] li::marker{color:var(--dsw-alias-label-tertiary)}',
+      '[class*="_markdown"] blockquote{background:var(--dshtp-md-quote-fill,transparent);border-left:3px solid var(--dshtp-md-quote-border,currentColor)}',
+      '[class*="_markdown"] table th{background:var(--dshtp-md-table-head,transparent)}',
+      '[class*="_markdown"] :where(table th,table td){border-color:var(--dsw-alias-border-l2)}',
+      '[class*="_markdown"] hr{border:0;border-top:.5px solid var(--dsw-alias-border-l3)}',
+      '[class*="_markdown"] li::marker{color:var(--dsw-alias-label-tertiary)}',
       // 代码块：宿主把底色写在 CSS Modules 的 .block 上（浅色与画布同为 00，看不出边界）。
       // 这里以 `.md-code-block` 提高一级特异性覆盖，不需要 !important。
-      '[class*="_markdown_"] .md-code-block{background:var(--dshtp-code-fill,inherit)}',
-      '[class*="_markdown_"] :not(pre) > code{background:var(--dshtp-code-inline,inherit)}',
+      '[class*="_markdown"] .md-code-block{background:var(--dshtp-code-fill,inherit)}',
+      '[class*="_markdown"] :not(pre) > code{background:var(--dshtp-code-inline,inherit)}',
     ].join('')
 
     /* ================= 宿主补丁样式（head 里第三条 CSS） =================
@@ -2226,12 +2295,16 @@ return pairs
      */
     const HOST_PATCH_STYLE_ID = 'dsh-theme-palette/host-patch.css'
     const HOST_PATCH_CSS = `
-/* 宿主悬停卡：--dsw-hovercard-bg 是宿主写死的 #2C2C2E；这里接回配色的暗面（见 buildTokens 的 --dsh-tp-hovercard-bg） */
-*{--dsw-hovercard-bg:var(--dsh-tp-hovercard-bg,#2c2c2e)!important}
-/* 分段控件选中段：类名是 CSS Modules 的 _<hash>_segment，用「含 _segment」+ aria-checked 做钩子
-   （与 _markdown_ 同一套做法，比整串哈希耐版本）。宿主原值是 var(--dsw-alias-bg-layer-1)，
-   浅色下等于画布 → 选中段看不出来；这里换成配色给的一档高低差，黑白配色未声明时回落原值。 */
-[class*="_segment"][aria-checked="true"]{background:var(--dsh-tp-segment-active-bg,var(--dsw-alias-bg-layer-1))!important}
+/* 宿主悬停卡：0.2.x 把底色写死在 --dsw-hovercard-bg；0.4.0 改名为 --dsw-alias-hovercard-bg
+   （宿主值 var(--dsw-static-neutral-bluish-850)）。两个名字都接到专用 token（明暗同取色阶 850
+   暗面，见 buildTokens 的 --dsh-tp-hovercard-bg），旧宿主继续有效，新宿主不回落中性灰。 */
+*{--dsw-hovercard-bg:var(--dsh-tp-hovercard-bg,#2c2c2e)!important;--dsw-alias-hovercard-bg:var(--dsh-tp-hovercard-bg,#2c2c2e)!important}
+/* 分段控件选中段：0.2.x 是 [class*="_segment"][aria-checked="true"]；0.4.0 起 SegmentedControl
+   改为 role="tablist"（内联 style 带 --dsh-segment-count）+ 独立 span[aria-hidden="true"]
+   作选中底板（类名 <hash>_indicator）、tab 用 aria-selected。两种 DOM 都接到同一档 token；
+   黑白配色未声明时回落宿主原值 var(--dsw-alias-bg-layer-1)。 */
+[class*="_segment"][aria-checked="true"],
+[role="tablist"][style*="--dsh-segment-count"] > span[aria-hidden="true"]{background:var(--dsh-tp-segment-active-bg,var(--dsw-alias-bg-layer-1))!important}
 `
     /* ================= 设置页样式（head 里第四条 CSS） ================= */
     const SETTINGS_STYLE_ID = 'dsh-theme-palette/settings.css'
@@ -2723,7 +2796,7 @@ body[data-ds-dark-theme] .dsh-tp{color-scheme:dark}
         derive: '由主色派生',
         deriveHint: '用当前强调色的色相与色度推导底色与文字（明暗跟随当前模式）',
         deriveNote: '「由主色派生」以强调色为唯一输入，自动算出底色与文字 —— 会覆盖你手动设置的底色与文字；派生之后仍可逐项手改。',
-        notice: '1.13.8：分段控件（任务 / 定时这类）的选中段，浅色下比侧栏深一档、深色下更亮一档，不再和侧栏同色；黑白配色保持宿主原貌。',
+        notice: '1.13.9：适配 DSH 0.4.0-rc.1：Markdown 配色、分段控件选中段、悬停卡与新增的 violet / 插图 / 玻璃侧栏 token 都跟随配色（旧版宿主仍兼容）。',
         dismiss: '知道了',
         explainClamp: '强调色已归一化：{from} → {to}（保证按钮与勾选可读）',
         explainLink: '链接已为可读性压暗：{ratio}:1（目标 {target}:1）',
@@ -2800,7 +2873,7 @@ body[data-ds-dark-theme] .dsh-tp{color-scheme:dark}
         derive: '由主色派生',
         deriveHint: '用目前強調色的色相與彩度推導底色與文字（明暗跟隨目前模式）',
         deriveNote: '「由主色派生」以強調色為唯一輸入，自動算出底色與文字 —— 會覆蓋你手動設置的底色與文字；派生之後仍可逐項手改。',
-        notice: '1.13.8：分段控制項（任務 / 定時這類）的選取段，淺色下比側欄深一檔、深色下更亮一檔，不再和側欄同色；黑白配色保持宿主原貌。',
+        notice: '1.13.9：適配 DSH 0.4.0-rc.1：Markdown 配色、分段控制項選取段、懸停卡與新增的 violet / 插圖 / 玻璃側欄 token 都跟隨配色（舊版宿主仍相容）。',
         dismiss: '知道了',
         explainClamp: '強調色已正規化：{from} → {to}（確保按鈕與勾選可讀）',
         explainLink: '連結已為可讀性壓暗：{ratio}:1（目標 {target}:1）',
@@ -2877,7 +2950,7 @@ body[data-ds-dark-theme] .dsh-tp{color-scheme:dark}
         derive: 'Derive from accent',
         deriveHint: 'Derive background and text from the current accent hue and chroma (follows the current light/dark mode)',
         deriveNote: '"Derive from accent" takes the accent as its only input and computes background and text from it — this overwrites the background and text you set by hand; you can still edit each of them afterwards.',
-        notice: '1.13.8: the selected segment of a segmented control (Task / Schedule and similar) now sits one step deeper than the sidebar in light mode and one step brighter in dark mode, so it no longer matches the sidebar; mono keeps the host default.',
+        notice: '1.13.9: adapted to DSH 0.4.0-rc.1: Markdown colours, the selected segment of segmented controls, hover cards and the new violet / illustration / glass-sidebar tokens all follow the palette (older hosts stay supported).',
         dismiss: 'Got it',
         explainClamp: 'Accent normalised: {from} → {to} (keeps buttons and checks readable)',
         explainLink: 'Link darkened for readability: {ratio}:1 (target {target}:1)',
@@ -2954,7 +3027,7 @@ body[data-ds-dark-theme] .dsh-tp{color-scheme:dark}
         derive: 'メイン色から生成',
         deriveHint: '現在のアクセント色の色相と彩度から背景色と文字色を生成します（明暗は現在のモードに従います）',
         deriveNote: '「メイン色から生成」はアクセント色だけを入力として背景色と文字色を自動計算します。手動で設定した背景色と文字色は上書きされます（生成後に個別に変更できます）。',
-        notice: '1.13.8：セグメントコントロール（タスク / 定期など）の選択中セグメントは、ライトではサイドバーより一段深く、ダークでは一段明るくなり、サイドバーと同色にならなくなりました。モノクロはホスト既定のままです。',
+        notice: '1.13.9：DSH 0.4.0-rc.1 対応：Markdown 配色・セグメントコントロールの選択中セグメント・ホバーカード・新しい violet / イラスト / ガラスサイドバー token がすべて配色に追随します（旧版ホストにも対応）。',
         dismiss: '了解',
         explainClamp: 'アクセント色を正規化しました：{from} → {to}（ボタンとチェックの可読性のため）',
         explainLink: 'リンクを可読性のため暗くしました：{ratio}:1（目標 {target}:1）',

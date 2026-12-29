@@ -1,6 +1,6 @@
 {
   "name": "dsh-theme-palette",
-  "version": "1.13.8",
+  "version": "1.13.9",
   "description": "DSH 主题配色：4 套配色 × 明暗两模式，OKLCH 色域安全重建 + 真实承载面对比度求解，可调强度与面板表面。",
   "type": "module",
   "main": "index.js",
@@ -35,8 +35,8 @@
   ],
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.0",
-    "@deepseek-ai/dsh-client-ui-theme": "^0.2.1-rc.1",
-    "@deepseek-ai/dsh-client-ui-settings": "^0.2.1-rc.1"
+    "@deepseek-ai/dsh-client-ui-theme": ">=0.2.1-rc.1",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.1-rc.1"
   },
   "engines": {
     "node": "^22.19.0 || >=24.0.0",
@@ -125,9 +125,10 @@
     }
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-client-ui-layout": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-client-ui-theme": "0.2.1-rc.2",
-    "@deepseek-ai/dsh-web-frontend": "0.2.1-rc.2",
+    "@deepseek-ai/dsh-client-ui-layout": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-theme": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-web-app": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-web-frontend": "0.4.0-rc.1",
     "semver": "^7.7.3"
   }
 }

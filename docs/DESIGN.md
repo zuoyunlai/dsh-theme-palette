@@ -573,9 +573,11 @@ alpha **浅色与内置一致、深色压到 0.6 倍**（见下）：
   让“颜色为什么变了”可解释，而不是静默改写。
 - **导入预览**：短码先解码成摘要（配色 / 侧栏 / 文字 / 高对比 / 三色），确认后才写入；预览不触碰存储。
 - **升级提示**：`notice.v1` 只记录“已读版本”，与配色存储完全分离；每个版本出现一次，可关闭，不阻断操作。
-- **契约测试**：`tools/check-host-contract.mjs` 断言插件依赖的 token 与 `_markdown_` / `md-code-block`
-  仍存在于当前宿主构建；找不到 asar 时 SKIP。（1.9.10 起不再断言右栏的
-  `data-rightbar-col` / `data-sidebar-right-panel`——这两个钩子已不再被插件使用。）
+- **契约测试**：`tools/check-host-contract.mjs` 断言插件依赖的 token、Markdown 容器模块类名（兼容
+  `_markdown_<hash>_<n>` 与 0.4.0 起的 `<hash>_markdown`）、`md-code-block`、分段控件的新旧 DOM 钩子、
+  悬停卡的新旧 token 名，以及组件构建 CSS 的颜色覆盖链（0.4.0 起组件 CSS 在各客户端包的
+  `lib/client*.js` 与前端 `index-*.css`，脚本汇总这些来源）；拿不到 asar 与 peer 包时 SKIP。
+  （1.9.10 起不再断言右栏的 `data-rightbar-col` / `data-sidebar-right-panel`——这两个钩子已不再被插件使用。）
 
 ## 自愈判据与健康反馈（1.9.8）
 
@@ -655,8 +657,8 @@ es / pt / hi 是额外翻译，可以多但不能少。1.13.2 补了 `README-ja.
 - **错误态例外**：宿主 `.errorPayload` 在局部把这五个文字变量改写成错误色，优先级高于
   body 上的覆盖层，所以错误输出仍是红，不被配色改写。
 
-覆盖口径（`npm run contract` 对当前 asar）：162 个 token×模式 = 覆盖 140 + 间接 20 +
-已批准例外 2 + 未覆盖 0。旧 peer 基线（0.2.1-rc.2）另有 132 项，全部可解析。
+覆盖口径（`npm run contract` 对当前 0.4.0-rc.1 asar）：326 个 token×模式（163 个消费 token × 明暗）
+= 覆盖 226 + 间接 93 + 已批准例外 7 + 未覆盖 0；peer 包路径（`node_modules` 156 个消费 token）
+= 覆盖 224 + 间接 81 + 已批准例外 7 + 未覆盖 0。
 浏览器里用生产 token + 宿主选择器实测 60 行（5 配色 × 明暗 × 6 角色）：染色 48 行逐行等于
 插件 token，全部 ≥ 5（最低 5.14）。
-

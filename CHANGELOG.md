@@ -8,6 +8,39 @@
 > 1.13.2 起逐节标注 —— 此前 27 个版本节看起来都能装，用户按 CHANGELOG 钉版本会撞 404
 > （2026-10-29 审计 P2-9）。
 
+### 1.13.9
+适配 DSH `0.4.0-rc.1`（宿主构建实测，2026-12-28）。没有配色行为上的无条件改动，旧版宿主（0.2.x）继续兼容。
+
+- **根因（宿主 0.4.0 的四处变化）**：
+  1. CSS Modules 类名规范从 `_<local>_<hash>_<n>` 改为 `<hash>_<local>`：Markdown 容器类名变成 `GRA1Wq_markdown`，
+     插件原来的 `[class*="_markdown_"]`（11 条 Markdown 补丁规则）全部不再命中。
+  2. `SegmentedControl` 改为 `role="tablist"` + 独立 `span[aria-hidden][class*="_indicator"]` 选中底板 + tab 的
+     `aria-selected`，不再有 `_segment` 类与 `aria-checked`，1.13.8 的选中段补丁失效。
+  3. 悬停卡 token 从 `--dsw-hovercard-bg` 改名为 `--dsw-alias-hovercard-bg`（两模式都指向
+     `--dsw-static-neutral-bluish-850`，label 指向 bluish-00/300/400）。
+  4. 新增 bluish 色阶 55/90/310（`illustration-*` 用到）、violet 语义色阶 400/600（`chart-tools` /
+     `state-done-primary` / `hovercard-state-done` 用到）、侧栏玻璃/淡色层与 `settings-card-*` 等 token；
+     另有一批组件 CSS 引用但宿主样式表未定义的 token。
+- **修复**：
+  - Markdown 钩子改为 `[class*="_markdown"]`：同时命中旧 `_markdown_<hash>_<n>` 与新 `<hash>_markdown`。
+  - 分段控件补丁同时保留旧选择器并新增 `[role="tablist"][style*="--dsh-segment-count"] > span[aria-hidden="true"]`，
+    `--dsh-tp-segment-active-bg` 在新旧 DOM 上都落到选中底板。
+  - 悬停卡补丁同时写 `--dsw-hovercard-bg` 与 `--dsw-alias-hovercard-bg`（旧宿主继续有效，新宿主不回落中性灰）。
+  - 重建 `bluish-55/90/310` 与 `violet-400/600`（violet 同红/绿/琥珀只做 ≤8° 温度调和、明度沿用宿主）。
+  - 为 `--dsw-alias-label-quaternary`、`--dsw-alias-separator-primary`、`--dsw-alias-fill-tsp-secondary`、
+    `--dsw-alias-bg-l1`、`--dsw-alias-bg-elevated`、`--dsw-alias-settings-card-fill`、
+    `--dsw-alias-settings-card-stroke`、`--dsw-specific-file-upload-track` 补明暗成对取值；
+    为 0.4.0 侧栏玻璃/淡色层（`--dsw-specific-sidebar-glass-*` / `-tint` / `-wash-*`）按配色色相 + 宿主同档
+    alpha 补齐。染色档 token 数由 199 增至 221（宿主 `--dsw-*` 196 + 插件自有 25），黑白档仍 19 个。
+- **门禁**：`tools/check-host-contract.mjs` 改为从所有客户端包 `lib/client*.js` / `lib/client.css.js` + 前端
+  `index-*.css` 汇总组件 CSS（0.4.0 起组件 CSS 不再放在单个 index CSS 里，原脚本只扫到 6 个 token / 12 项，
+  且 `_markdown_` / `md-code-block` 两条断言会误红）。新增对 Markdown 容器类名、分段控件新旧结构、悬停卡新旧
+  token 名的断言；devDependencies 升到 `0.4.0-rc.1` 并加 `@deepseek-ai/dsh-web-app`（聚合全部客户端包，CI 才拿得到
+  同样的组件 CSS），peer 范围对齐为 `>=0.2.1-rc.1`。真实 0.4.0-rc.1 asar 实测 163 个消费颜色 token、
+  326 项（covered 226 / indirect 93 / exception 7 / unresolved 0）；`check-audit` 新增第 32 组。
+- **未做 / 边界**：没有在真实 DSH 窗口里跑截图验收；`--dsw-alias-onboarding-accent`（宿主仅浅色字面量）与
+  `--dsw-focus-ring-color` 仍按例外放行。黑白档保持宿主原貌，不重建 violet / 玻璃层。
+
 ### 1.13.8
 用户回执：浅色下「任务 / 定时」这类分段控件的选中段与左侧栏同色，看不出选中。琥珀（暖砂）配色下最明显。
 

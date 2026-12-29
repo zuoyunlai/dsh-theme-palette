@@ -721,6 +721,9 @@ console.log('\n25) 色阶单调 + 顺序表完整性（审计 2026-10-29 P1-7：
     `顺序表含 900 且落在 875 / 950 之间（实得位置 ${RAMP_ORDER.indexOf('900')}）`)
 
   const INK = { light: ['600', '700', '1000'], dark: ['50', '300', '400'] }
+  // 0.4.0 宿主新增的 bluish 中间档：插件在原有 19 档归一化之后按相邻两档插值得到，
+  // 它们必然把原 gap 一分为二（可能小于 0.003 的量化下限），所以只查单调、不计入锚点最小间距。
+  const DERIVED = ['55', '90', '310']
   let uncovered = 0
   let inverted = 0
   let worst = { gap: Infinity }
@@ -739,7 +742,9 @@ console.log('\n25) 色阶单调 + 顺序表完整性（审计 2026-10-29 P1-7：
         const L = toOklch(pair[side])[0]
         if (!INK[side].includes(step) && prev !== null) {
           const gap = prev - L
-          if (gap < worst.gap) worst = { gap, scheme: scheme.id, side, pair: prevStep + '→' + step }
+          if (!DERIVED.includes(step) && !DERIVED.includes(prevStep) && gap < worst.gap) {
+            worst = { gap, scheme: scheme.id, side, pair: prevStep + '→' + step }
+          }
           if (gap <= 0) inverted++
         }
         prev = L
@@ -752,7 +757,7 @@ console.log('\n25) 色阶单调 + 顺序表完整性（审计 2026-10-29 P1-7：
   // 名义下限是 RAMP_MIN_GAP=0.006，但钳制后要过 8-bit 量化，实测量会低 0.001 左右。
   // 取 0.003 作为「量化后的可用下限」：真出现塌档（如 1.9.8 的 0.36 ΔE/同色）会立刻掉到 0 附近。
   check(worst.gap >= 0.003,
-    `相邻非墨色档最小 ΔL ${worst.gap.toFixed(4)} ≥ 0.003（名义 ${RAMP_MIN_GAP}；${worst.scheme}/${worst.side} ${worst.pair}）`)
+    `相邻非墨色锚点档最小 ΔL ${worst.gap.toFixed(4)} ≥ 0.003（名义 ${RAMP_MIN_GAP}；${worst.scheme}/${worst.side} ${worst.pair}；派生档 ${DERIVED.join('/')} 不计）`)
 }
 
 console.log('\n26) 颜色引擎对畸形 hex 有定义行为（审计 2026-10-29 P2-2）')
@@ -818,8 +823,10 @@ console.log('\n28) 宿主悬停卡：写死的底色被接回配色（2026-10-29
   const ramp = t['--dsw-static-neutral-bluish-850']
   check(!!hc && hc.light === hc.dark, '--dsh-tp-hovercard-bg 明暗同值（悬停卡保持暗底白字）')
   check(!!hc && !!ramp && hc.dark === ramp.dark, '悬停卡底色 = 色阶 850 的暗面（带配色色相，不再是中性 #2C2C2E）')
-  check(typeof hostPatchCss === 'string' && /\*\{--dsw-hovercard-bg:var\(--dsh-tp-hovercard-bg[^}]*!important\}/.test(hostPatchCss),
-    '宿主补丁样式把 --dsw-hovercard-bg 接到专用 token 上（!important：宿主声明在卡片元素自身）')
+  check(typeof hostPatchCss === 'string'
+    && /\*\{[^}]*--dsw-hovercard-bg:var\(--dsh-tp-hovercard-bg[^}]*!important/.test(hostPatchCss)
+    && /\*\{[^}]*--dsw-alias-hovercard-bg:var\(--dsh-tp-hovercard-bg[^}]*!important/.test(hostPatchCss),
+    '宿主补丁样式把新旧悬停卡 token（--dsw-hovercard-bg / --dsw-alias-hovercard-bg）都接到专用 token 上（!important：宿主声明在卡片元素自身）')
   const mono = buildTokens(SCHEMES.find((s) => s.id === 'mono'), 'deep', 'tinted', 'tinted', 'accent', 'on', false)
   check(!mono['--dsh-tp-hovercard-bg'], '黑白档不产出悬停卡 token（回落到宿主原色）')
 }
@@ -1013,6 +1020,58 @@ console.log('\n31) 分段控件选中段：浅色比侧栏深、深色比侧栏�
   if (mono[token] !== undefined) { bad++; console.log('  ✗ 黑白配色不应声明 ' + token) }
   if (bad === 0) console.log('  （4 套染色配色 × 三档侧栏 × 明暗：与侧栏有明确高低差，文字 ≥ 7:1）')
   failed += bad
+}
+
+console.log('\n32) DSH 0.4.0-rc.1 宿主适配（2026-12-28）')
+{
+  // Markdown 容器类名：0.2.x 是 `_markdown_<hash>_<n>`；0.4.0 改为 `<hash>_markdown`。
+  // 插件改用 `[class*="_markdown"]` 同时命中新旧两种写法。
+  check(markdownCss.includes('[class*="_markdown"]') && !markdownCss.includes('[class*="_markdown_"]'),
+    'Markdown 补丁选择器同时兼容新旧宿主类名（[class*="_markdown"]）')
+  check('_markdown_abc12_3'.includes('_markdown') && 'GRA1Wq_markdown'.includes('_markdown'),
+    '选择器子串同时命中 _markdown_<hash>_<n> 与 <hash>_markdown 两种类名')
+  // 分段控件：新旧两套 DOM 都接到同一档 token
+  check(hostPatchCss.includes('[class*="_segment"][aria-checked="true"]'),
+    '分段控件旧 DOM 钩子保留（_segment + aria-checked）')
+  check(hostPatchCss.includes('[role="tablist"][style*="--dsh-segment-count"] > span[aria-hidden="true"]'),
+    '分段控件新 DOM 钩子存在（role=tablist + --dsh-segment-count + 独立指示 span）')
+  check(hostPatchCss.includes('--dsh-tp-segment-active-bg'), '分段控件仍使用配色给的选中档 token')
+  // 新色阶：bluish 55/90/310（插图 alias 用到）与 violet 400/600（chart-tools / state-done）
+  const warm = buildTokens(SCHEMES.find((s) => s.id === 'warm'), 'deep', 'tinted', 'tinted', 'accent', 'on', false)
+  for (const step of ['55', '90', '310']) {
+    check(!!warm['--dsw-static-neutral-bluish-' + step], `重建宿主 0.4.0 新增的 bluish-${step} 档`)
+  }
+  for (const step of ['400', '600']) {
+    check(!!warm['--dsw-static-violet-' + step], `重建宿主 violet-${step} 语义色阶`)
+  }
+  const violetHue = toOklch(warm['--dsw-static-violet-400'].light)[2]
+  const hostViolet = toOklch('#a78bfa')[2]
+  check(Math.abs(((violetHue - hostViolet + 540) % 360) - 180) <= 8.6, 'violet 色相只做 ≤8° 温度调和（语义不丢）')
+  // 0.4.0 悬停卡 alias 的底色/文字链都落回插件重建的色阶
+  for (const step of ['850', '00', '300', '400']) {
+    check(!!warm['--dsw-static-neutral-bluish-' + step], `悬停卡 alias 链的 bluish-${step} 仍由插件重建`)
+  }
+  // 0.4.0 新引用但宿主未定义的 token 由插件兜底；黑白档不产出（保持宿主原貌）
+  for (const name of [
+    '--dsw-alias-label-quaternary', '--dsw-alias-separator-primary', '--dsw-alias-fill-tsp-secondary',
+    '--dsw-alias-bg-l1', '--dsw-alias-bg-elevated', '--dsw-specific-file-upload-track',
+    '--dsw-alias-settings-card-fill', '--dsw-alias-settings-card-stroke',
+  ]) {
+    const pair = warm[name]
+    check(!!pair && typeof pair.light === 'string' && typeof pair.dark === 'string', `0.4.0 兜底 token ${name} 明暗成对产出`)
+  }
+  for (const name of [
+    '--dsw-specific-sidebar-glass-fill', '--dsw-specific-sidebar-glass-hover',
+    '--dsw-specific-sidebar-glass-collapsed-fill', '--dsw-specific-sidebar-tint',
+    '--dsw-specific-sidebar-wash-top', '--dsw-specific-sidebar-wash-bottom',
+    '--dsw-specific-sidebar-wash-top-clear', '--dsw-specific-sidebar-wash-bottom-clear',
+  ]) {
+    check(!!warm[name] && typeof warm[name].light === 'string' && typeof warm[name].dark === 'string', `0.4.0 侧栏玻璃/淡色层 ${name} 明暗成对产出`)
+  }
+  check(/^#[0-9a-f]{8}$/i.test(warm['--dsw-specific-sidebar-glass-fill'].light), '玻璃层底色带 alpha（8 位 hex）')
+  const mono = buildTokens(SCHEMES.find((s) => s.id === 'mono'), 'deep', 'tinted', 'tinted', 'accent', 'on', false)
+  check(mono['--dsw-static-violet-400'] === undefined && mono['--dsw-specific-sidebar-glass-fill'] === undefined,
+    '黑白档不重建 violet / 玻璃层（保持宿主原貌）')
 }
 console.log(failed === 0 ? '\n全部通过' : `\n${failed} 项失败`)
 process.exit(failed === 0 ? 0 : 1)
